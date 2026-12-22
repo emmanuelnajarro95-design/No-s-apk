@@ -5,6 +5,8 @@ import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.database.Cursor
+import android.provider.OpenableColumns
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -16,6 +18,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLDecoder
@@ -37,6 +40,13 @@ class MainActivity : Activity() {
     private lateinit var resultText: TextView
     private lateinit var copyButton: Button
     private lateinit var browserButton: Button
+    private lateinit var chromeButton: Button
+    private lateinit var chooseDownloadButton: Button
+    private lateinit var selectedFileText: TextView
+
+    companion object {
+        private const val PICK_DOWNLOAD_REQUEST = 4107
+    }
     private var lastResult: LinkCheck? = null
     private var lastInputUrl: String? = null
 
@@ -96,11 +106,32 @@ class MainActivity : Activity() {
         layout.addView(resultText, withMargins(matchWrap(), bottom = 12))
 
         browserButton = Button(this).apply {
-            text = "Abrir página y completar sus pasos"
+            text = "Abrir en navegador integrado"
             isAllCaps = false
             isEnabled = false
         }
         layout.addView(browserButton, withMargins(matchWrap(), bottom = 8))
+
+        chromeButton = Button(this).apply {
+            text = "Abrir enlace en Chrome"
+            isAllCaps = false
+        }
+        layout.addView(chromeButton, withMargins(matchWrap(), bottom = 8))
+
+        chooseDownloadButton = Button(this).apply {
+            text = "Buscar archivo descargado en Chrome"
+            isAllCaps = false
+        }
+        layout.addView(chooseDownloadButton, withMargins(matchWrap(), bottom = 8))
+
+        selectedFileText = TextView(this).apply {
+            text = "Archivo de Chrome: todavía no has seleccionado una descarga."
+            textSize = 13f
+            setTextColor(0xFF526477.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(0xFFFFFFFF.toInt())
+        }
+        layout.addView(selectedFileText, withMargins(matchWrap(), bottom = 12))
 
         copyButton = Button(this).apply {
             text = "Copiar destino final"
@@ -121,6 +152,8 @@ class MainActivity : Activity() {
 
         actionButton.setOnClickListener { resolveAndDownload() }
         browserButton.setOnClickListener { openBrowser() }
+        chromeButton.setOnClickListener { openInChrome() }
+        chooseDownloadButton.setOnClickListener { chooseChromeDownload() }
         copyButton.setOnClickListener { copyFinalUrl() }
     }
 
@@ -186,6 +219,67 @@ class MainActivity : Activity() {
         val intent = Intent(this, BrowserActivity::class.java)
         intent.putExtra(BrowserActivity.EXTRA_URL, url)
         startActivity(intent)
+    }
+
+
+    private fun openInChrome() {
+        val url = linkInput.text.toString().trim()
+        if (!isSafeHttpsUrl(url)) {
+            resultText.text = "Pega primero un enlace HTTPS válido."
+            return
+        }
+
+        val chromeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            setPackage("com.android.chrome")
+        }
+        runCatching {
+            startActivity(chromeIntent)
+            resultText.text = "Chrome está abierto con tu enlace. Completa allí los pasos normales del sitio. Cuando termine la descarga, vuelve aquí y pulsa «Buscar archivo descargado en Chrome»."
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                resultText.text = "No se encontró Chrome; abrí el enlace con el navegador disponible. Al terminar, vuelve aquí y busca la descarga."
+            }.onFailure {
+                resultText.text = "No se pudo abrir el enlace. Comprueba que Chrome esté instalado."
+            }
+        }
+    }
+
+    private fun chooseChromeDownload() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            putExtra(Intent.EXTRA_TITLE, "Selecciona el archivo descargado")
+        }
+        runCatching {
+            @Suppress("DEPRECATION")
+            startActivityForResult(picker, PICK_DOWNLOAD_REQUEST)
+        }.onFailure {
+            Toast.makeText(this, "No se pudo abrir el selector de archivos.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_DOWNLOAD_REQUEST || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+
+        val displayName = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment ?: "archivo seleccionado"
+
+        val mimeType = contentResolver.getType(uri) ?: "tipo desconocido"
+        selectedFileText.text = "Archivo seleccionado: $displayName\nTipo: $mimeType\nEstá guardado en el dispositivo. La app no lo abre ni instala automáticamente."
+        resultText.text = "Descarga localizada. Revisa que el nombre y el origen del archivo sean los esperados antes de usarlo."
+    }
+
+    private fun isSafeHttpsUrl(value: String): Boolean {
+        val parsed = runCatching { URL(value) }.getOrNull() ?: return false
+        return parsed.protocol == "https" && !parsed.host.isNullOrBlank() && parsed.userInfo == null
     }
 
     private fun inspectLink(raw: String): LinkCheck {
