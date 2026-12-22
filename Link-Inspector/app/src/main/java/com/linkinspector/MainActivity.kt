@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -35,7 +36,9 @@ class MainActivity : Activity() {
     private lateinit var actionButton: Button
     private lateinit var resultText: TextView
     private lateinit var copyButton: Button
+    private lateinit var browserButton: Button
     private var lastResult: LinkCheck? = null
+    private var lastInputUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +95,13 @@ class MainActivity : Activity() {
         }
         layout.addView(resultText, withMargins(matchWrap(), bottom = 12))
 
+        browserButton = Button(this).apply {
+            text = "Abrir página y completar sus pasos"
+            isAllCaps = false
+            isEnabled = false
+        }
+        layout.addView(browserButton, withMargins(matchWrap(), bottom = 8))
+
         copyButton = Button(this).apply {
             text = "Copiar destino final"
             isAllCaps = false
@@ -110,6 +120,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
 
         actionButton.setOnClickListener { resolveAndDownload() }
+        browserButton.setOnClickListener { openBrowser() }
         copyButton.setOnClickListener { copyFinalUrl() }
     }
 
@@ -132,6 +143,8 @@ class MainActivity : Activity() {
             .hideSoftInputFromWindow(linkInput.windowToken, 0)
 
         lastResult = null
+        lastInputUrl = raw
+        browserButton.isEnabled = false
         copyButton.isEnabled = false
         actionButton.isEnabled = false
         actionButton.text = "Revisando…"
@@ -144,11 +157,14 @@ class MainActivity : Activity() {
                 actionButton.text = "Resolver y descargar"
                 val check = outcome.getOrNull()
                 if (check == null) {
-                    resultText.text = "No se pudo revisar el enlace: ${outcome.exceptionOrNull()?.message ?: "error de conexión"}"
+                    browserButton.isEnabled = true
+                    resultText.text = "No se pudo comprobar con una petición directa: ${outcome.exceptionOrNull()?.message ?: "error de conexión"}. Abre la página en el navegador integrado para que cargue normalmente."
                     return@runOnUiThread
                 }
 
                 lastResult = check
+                lastInputUrl = check.finalUrl
+                browserButton.isEnabled = !check.isDownloadable
                 copyButton.isEnabled = true
                 val type = check.contentType ?: "desconocido"
                 val size = if (check.contentLength >= 0) {
@@ -159,10 +175,17 @@ class MainActivity : Activity() {
                     resultText.text = "ARCHIVO DIRECTO DETECTADO\n\nDestino: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}$size\nNombre: ${check.fileName}\n\nIniciando la descarga en la carpeta Descargas de Android. La app no abrirá ni instalará el archivo."
                     enqueueDownload(check)
                 } else {
-                    resultText.text = "NO SE DETECTÓ UN ARCHIVO DIRECTO\n\nDestino alcanzado: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}\n\n${check.note}\n\nNo se descargó nada."
+                    resultText.text = "NO HAY DESCARGA DIRECTA\n\nPágina: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}\n\n${check.note}\n\nPuedes abrir la página en el navegador integrado y completar manualmente los pasos visibles. La app no los omite."
                 }
             }
         }.start()
+    }
+
+    private fun openBrowser() {
+        val url = lastInputUrl ?: linkInput.text.toString().trim()
+        val intent = Intent(this, BrowserActivity::class.java)
+        intent.putExtra(BrowserActivity.EXTRA_URL, url)
+        startActivity(intent)
     }
 
     private fun inspectLink(raw: String): LinkCheck {
