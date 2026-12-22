@@ -121,10 +121,10 @@ class MainActivity : Activity() {
         }
 
         val parsed = runCatching { URL(raw) }.getOrNull()
-        if (parsed == null || (parsed.protocol != "https" && parsed.protocol != "http") ||
+        if (parsed == null || (parsed.protocol != "https") ||
             parsed.host.isNullOrBlank() || parsed.userInfo != null
         ) {
-            resultText.text = "Enlace no válido. Usa una dirección HTTP o HTTPS normal."
+            resultText.text = "Enlace no válido. Usa una dirección HTTPS segura."
             return
         }
 
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
         var method = "HEAD"
 
         for (hop in 0..8) {
-            if (current.protocol != "https" && current.protocol != "http") {
+            if (current.protocol != "https") {
                 throw IllegalArgumentException("La redirección apunta a un protocolo no admitido.")
             }
 
