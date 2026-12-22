@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         layout.addView(title, matchWrap())
 
         val subtitle = TextView(this).apply {
-            text = "Revisa el destino de un enlace y descarga archivos directos."
+            text = "Revisa enlaces y sigue páginas intermedias con ayuda automática."
             textSize = 15f
             setTextColor(0xFF526477.toInt())
         }
@@ -106,7 +106,7 @@ class MainActivity : Activity() {
         layout.addView(resultText, withMargins(matchWrap(), bottom = 12))
 
         browserButton = Button(this).apply {
-            text = "Abrir en navegador integrado"
+            text = "Iniciar navegador automático"
             isAllCaps = false
             isEnabled = false
         }
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
                 val check = outcome.getOrNull()
                 if (check == null) {
                     browserButton.isEnabled = true
-                    resultText.text = "No se pudo comprobar con una petición directa: ${outcome.exceptionOrNull()?.message ?: "error de conexión"}. Abre la página en el navegador integrado para que cargue normalmente."
+                    resultText.text = "No se pudo comprobar con una petición directa: ${outcome.exceptionOrNull()?.message ?: "error de conexión"}. Abre el navegador automático para que la app siga los pasos normales."
                     return@runOnUiThread
                 }
 
@@ -208,7 +208,7 @@ class MainActivity : Activity() {
                     resultText.text = "ARCHIVO DIRECTO DETECTADO\n\nDestino: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}$size\nNombre: ${check.fileName}\n\nIniciando la descarga en la carpeta Descargas de Android. La app no abrirá ni instalará el archivo."
                     enqueueDownload(check)
                 } else {
-                    resultText.text = "NO HAY DESCARGA DIRECTA\n\nPágina: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}\n\n${check.note}\n\nPuedes abrir la página en el navegador integrado y completar manualmente los pasos visibles. La app no los omite."
+                    resultText.text = "NO HAY DESCARGA DIRECTA\n\nPágina: ${check.finalUrl}\nTipo: $type\nHTTP: ${check.statusCode}\n\n${check.note}\n\nPuedes abrir el navegador automático. La app pulsa botones normales; tú resuelves el CAPTCHA si aparece."
                 }
             }
         }.start()
