@@ -60,6 +60,13 @@ private const val AUTOMATION_SCRIPT = """
         return { state: 'captcha' };
     }
 
+    const pageText = (document.body && document.body.innerText || '').slice(0, 12000);
+    const adRequirement = /(watch|view|visit|click)\\s+(this\\s+|an?\\s+)?(ad|advertisement|sponsor)|(?:ad|advertisement|sponsor|anuncio|publicidad).{0,70}(to continue|to unlock|to get|para continuar|para desbloquear|para obtener)|(?:para continuar|para desbloquear).{0,70}(anuncio|publicidad)|disable (your )?ad ?block|desactiva.{0,50}bloqueador de anuncios/i.test(pageText);
+    if (adRequirement) return { state: 'ad_required' };
+
+    const timerWait = /(please wait|wait before|wait for|espera|aguarda).{0,60}\\b\\d+\\s*(s|sec|secs|seconds|segundos)\\b/i.test(pageText);
+    if (timerWait) return { state: 'wait' };
+
     const normalize = function (value) {
         return (value || '').replace(/\(\s*\d+\s*s?\s*\)\s*$/i, '')
             .replace(/[^\p{L}\p{N}\s]/gu, ' ')
@@ -151,6 +158,9 @@ class BrowserActivity : Activity() {
                 when (result?.optString("state")) {
                     "captcha" -> setAutomationStatus(
                         "CAPTCHA o verificación humana detectada. Resuélvela tú en esta página; cuando termine, la app continuará sola."
+                    )
+                    "ad_required" -> pauseAutomaticMode(
+                        "La página exige un paso de publicidad. La app no pulsará anuncios ni saltará ese requisito. Complétalo en la página y pulsa Reanudar automático."
                     )
                     "clicked" -> {
                         automaticStepCount += 1
