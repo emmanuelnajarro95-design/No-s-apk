@@ -61,10 +61,10 @@ private const val AUTOMATION_SCRIPT = """
     }
 
     const pageText = (document.body && document.body.innerText || '').slice(0, 12000);
-    const adRequirement = /(watch|view|visit|click)\\s+(this\\s+|an?\\s+)?(ad|advertisement|sponsor)|(?:ad|advertisement|sponsor|anuncio|publicidad).{0,70}(to continue|to unlock|to get|para continuar|para desbloquear|para obtener)|(?:para continuar|para desbloquear).{0,70}(anuncio|publicidad)|disable (your )?ad ?block|desactiva.{0,50}bloqueador de anuncios/i.test(pageText);
+    const adRequirement = /(watch|view|visit|click)\s+(this\s+|an?\s+)?(ad|advertisement|sponsor)|(?:ad|advertisement|sponsor|anuncio|publicidad).{0,70}(to continue|to unlock|to get|para continuar|para desbloquear|para obtener)|(?:para continuar|para desbloquear).{0,70}(anuncio|publicidad)|disable (your )?ad ?block|desactiva.{0,50}bloqueador de anuncios/i.test(pageText);
     if (adRequirement) return { state: 'ad_required' };
 
-    const timerWait = /(please wait|wait before|wait for|espera|aguarda).{0,60}\\b\\d+\\s*(s|sec|secs|seconds|segundos)\\b/i.test(pageText);
+    const timerWait = /(please wait|wait before|wait for|espera|aguarda).{0,60}\b\\d+\s*(s|sec|secs|seconds|segundos)\b/i.test(pageText);
     if (timerWait) return { state: 'wait' };
 
     const normalize = function (value) {
