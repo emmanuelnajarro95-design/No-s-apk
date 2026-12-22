@@ -65,7 +65,7 @@ class MainActivity : Activity() {
         linkInput = EditText(this).apply {
             hint = "Pega aquí tu enlace HTTPS"
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setTextColor(0xFF102A43.toInt())
             setHintTextColor(0xFF8293A5.toInt())
