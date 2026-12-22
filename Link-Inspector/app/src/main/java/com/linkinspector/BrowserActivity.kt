@@ -70,10 +70,10 @@ class BrowserActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
         }
         controls.addView(actionButton("Atrás") {
-            if (this@BrowserActivity::webView.isInitialized && webView.canGoBack()) webView.goBack()
+            if (webView.canGoBack()) webView.goBack()
         }, weightParams())
         controls.addView(actionButton("Recargar") {
-            if (this@BrowserActivity::webView.isInitialized) webView.reload()
+            webView.reload()
         }, weightParams())
         controls.addView(actionButton("Abrir en Chrome") {
             openInExternalBrowser()
@@ -126,6 +126,18 @@ class BrowserActivity : Activity() {
                     addressText.text = url
                 }
                 statusText.text = "Página cargada. Si hay pasos, complétalos tú en esta página. Toca la dirección para copiarla."
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: android.webkit.WebResourceResponse?
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                val code = errorResponse?.statusCode ?: return
+                if (request?.isForMainFrame == true && code in listOf(401, 403, 429)) {
+                    statusText.text = "El sitio respondió HTTP $code. Puede exigir una verificación o limitar esta solicitud; continúa solo con las instrucciones normales que aparezcan."
+                }
             }
 
             override fun onReceivedError(
@@ -228,7 +240,7 @@ class BrowserActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (this::webView.isInitialized && webView.canGoBack()) {
+        if (webView.canGoBack()) {
             webView.goBack()
         } else {
             super.onBackPressed()
@@ -236,10 +248,8 @@ class BrowserActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (this::webView.isInitialized) {
-            webView.stopLoading()
-            webView.destroy()
-        }
+        webView.stopLoading()
+        webView.destroy()
         super.onDestroy()
     }
 
