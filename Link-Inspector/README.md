@@ -3,7 +3,7 @@
 Aplicación Android sencilla para revisar enlaces y descargar archivos que se sirven directamente mediante redirecciones HTTP normales.
 
 ## Qué hace
-- Acepta enlaces HTTP y HTTPS.
+- Acepta enlaces HTTPS para proteger la conexión.
 - Sigue redirecciones HTTP estándar (301, 302, 303, 307 y 308), con un límite.
 - Detecta si el destino final parece ser un archivo descargable.
 - Si el usuario pulsa **Resolver y descargar**, descarga el archivo directo usando el gestor de descargas de Android.
